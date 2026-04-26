@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TLH Transportes — Control Operativo</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --naranja:      #F5A623;
+  --naranja-dark: #D4881A;
+  --naranja-soft: rgba(245,166,35,0.10);
+  --naranja-glow: rgba(245,166,35,0.22);
+  --gris-bg:      #F4F5F7;
+  --gris-card:    #FFFFFF;
+  --gris-borde:   #E4E7ED;
+  --gris-borde2:  #CDD1DA;
+  --gris-txt:     #6B7280;
+  --gris-txt2:    #9CA3AF;
+  --negro:        #1A1D23;
+  --negro-soft:   #2D3142;
+  --sans:         'Outfit', sans-serif;
+  --mono:         'DM Mono', monospace;
+  --shadow-sm:    0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md:    0 4px 16px rgba(0,0,0,0.08), 0 1px 4px rgba(0,0,0,0.04);
+  --shadow-lg:    0 12px 40px rgba(0,0,0,0.10);
+  --r:            8px;
+  --r-lg:         14px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--sans);
+  background: var(--gris-bg);
+  color: var(--negro);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── ONDAS DE FONDO ─────────────────────────────────────── */
+.bg-waves {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+.bg-waves svg {
+  position: absolute;
+  bottom: -20px;
+  left: 0;
+  width: 100%;
+  opacity: 0.55;
+}
+
+/* ── HEADER ─────────────────────────────────────────────── */
+header {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(255,255,255,0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--gris-borde);
+  box-shadow: var(--shadow-sm);
+}
+.header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 32px;
+  height: 62px;
+  max-width: 1600px;
+  margin: 0 auto;
+}
+
+.logo-group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+/* SVG del logo TLH */
+.logo-svg {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+.logo-text-block { display: flex; flex-direction: column; gap: 1px; }
+.logo-name {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--negro);
+}
+.logo-name span { color: var(--naranja); }
+.logo-sub {
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--gris-txt);
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.live-badge {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: #F0FDF4;
+  border: 1px solid #BBF7D0;
+  border-radius: 20px;
+  padding: 4px 12px 4px 9px;
+}
+.live-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: #22C55E;
+  box-shadow: 0 0 0 3px rgba(34,197,94,.2);
+  animation: livepulse 2s infinite;
+}
+@keyframes livepulse {
+  0%,100%{ box-shadow: 0 0 0 3px rgba(34,197,94,.2); }
+  50%    { box-shadow: 0 0 0 6px rgba(34,197,94,.06); }
+}
+.live-txt {
+  font-size: 11px;
+  font-weight: 600;
+  color: #16A34A;
+  letter-spacing: 0.06em;
+}
+#reloj {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--gris-txt);
+  letter-spacing: 0.04em;
+}
+.refresh-btn {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--naranja-soft);
+  border: 1px solid rgba(245,166,35,.3);
+  border-radius: var(--r);
+  padding: 6px 14px;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--naranja-dark);
+  cursor: pointer;
+  transition: all .2s;
+}
+.refresh-btn:hover { background: var(--naranja-glow); }
+#cd { font-family: var(--mono); font-size: 11px; color: var(--naranja-dark); }
+
+/* ── MAIN ───────────────────────────────────────────────── */
+main {
+  position: relative; z-index: 1;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 28px 32px 40px;
+}
+
+/* ── KPI STRIP ──────────────────────────────────────────── */
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.kpi-card {
+  background: var(--gris-card);
+  border: 1px solid var(--gris-borde);
+  border-radius: var(--r-lg);
+  padding: 18px 20px 16px;
+  box-shadow: var(--shadow-sm);
+  position: relative;
+  overflow: hidden;
+  transition: transform .18s, box-shadow .18s;
+  cursor: default;
+}
+.kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.kpi-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 3px; height: 100%;
+  border-radius: 0;
+}
+.kpi-card.naranja::before { background: var(--naranja); }
+.kpi-card.verde::before   { background: #22C55E; }
+.kpi-card.azul::before    { background: #3B82F6; }
+.kpi-card.morado::before  { background: #8B5CF6; }
+.kpi-card.rojo::before    { background: #EF4444; }
+.kpi-card.teal::before    { background: #14B8A6; }
+.kpi-card.amber::before   { background: #F59E0B; }
+
+.kpi-icon {
+  font-size: 18px;
+  margin-bottom: 10px;
+  display: block;
+}
+.kpi-val {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
+  margin-bottom: 4px;
+  letter-spacing: -0.02em;
+}
+.kpi-card.naranja .kpi-val { color: var(--naranja-dark); }
+.kpi-card.verde   .kpi-val { color: #16A34A; }
+.kpi-card.azul    .kpi-val { color: #2563EB; }
+.kpi-card.morado  .kpi-val { color: #7C3AED; }
+.kpi-card.rojo    .kpi-val { color: #DC2626; }
+.kpi-card.teal    .kpi-val { color: #0D9488; }
+.kpi-card.amber   .kpi-val { color: #D97706; }
+.kpi-lbl {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--gris-txt);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ── TOOLBAR ────────────────────────────────────────────── */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.toggle-group {
+  display: flex;
+  background: white;
+  border: 1px solid var(--gris-borde);
+  border-radius: var(--r);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+.toggle-btn {
+  padding: 7px 16px;
+  background: transparent;
+  border: none;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--gris-txt);
+  cursor: pointer;
+  border-right: 1px solid var(--gris-borde);
+  transition: all .15s;
+  white-space: nowrap;
+}
+.toggle-btn:last-child { border-right: none; }
+.toggle-btn.active {
+  background: var(--naranja);
+  color: white;
+}
+.toggle-btn:not(.active):hover { background: var(--gris-bg); }
+
+.filter-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: white;
+  border: 1px solid var(--gris-borde);
+  border-radius: var(--r);
+  padding: 0 12px;
+  height: 34px;
+  box-shadow: var(--shadow-sm);
+}
+.filter-pill label {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--gris-txt2);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.filter-pill select {
+  background: transparent;
+  border: none;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--negro);
+  outline: none;
+  cursor: pointer;
+  min-width: 100px;
+}
+.filter-pill select option { background: white; }
+
+.spacer { flex: 1; }
+
+.search-wrap {
+  position: relative;
+}
+.search-wrap svg {
+  position: absolute;
+  left: 10px; top: 50%;
+  transform: translateY(-50%);
+  color: var(--gris-txt2);
+  pointer-events: none;
+}
+#search-box {
+  background: white;
+  border: 1px solid var(--gris-borde);
+  border-radius: var(--r);
+  padding: 7px 12px 7px 32px;
+  font-family: var(--sans);
+  font-size: 12px;
+  color: var(--negro);
+  outline: none;
+  width: 230px;
+  box-shadow: var(--shadow-sm);
+  transition: border-color .2s, box-shadow .2s;
+}
+#search-box:focus { border-color: var(--naranja); box-shadow: 0 0 0 3px var(--naranja-soft); }
+#search-box::placeholder { color: var(--gris-txt2); }
+
+/* ── TABLE ──────────────────────────────────────────────── */
+.table-card {
+  background: white;
+  border: 1px solid var(--gris-borde);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+.table-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--gris-borde);
+}
+.table-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--negro);
+}
+.table-count {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--gris-txt);
+  background: var(--gris-bg);
+  border: 1px solid var(--gris-borde);
+  border-radius: 20px;
+  padding: 2px 10px;
+}
+
+.table-scroll { overflow-x: auto; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  min-width: 1100px;
+}
+thead th {
+  padding: 10px 14px;
+  background: #FAFBFC;
+  text-align: left;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  color: var(--gris-txt);
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--gris-borde);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition: color .15s;
+}
+thead th:hover { color: var(--naranja-dark); }
+thead th.sorted { color: var(--naranja); }
+.sort-icon { margin-left: 3px; opacity: .35; font-size: 10px; }
+thead th.sorted .sort-icon { opacity: 1; }
+
+tbody tr {
+  border-bottom: 1px solid var(--gris-borde);
+  transition: background .1s;
+  cursor: pointer;
+}
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: #FAFBFC; }
+tbody tr.selected { background: rgba(245,166,35,.05); }
+tbody tr.selected td:first-child {
+  border-left: 3px solid var(--naranja);
+}
+
+td {
+  padding: 11px 14px;
+  color: var(--negro-soft);
+  white-space: nowrap;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.td-id   { font-family: var(--mono); font-size: 11px; color: var(--gris-txt2); width: 55px; }
+.td-ref  { font-family: var(--mono); font-size: 11.5px; font-weight: 500; color: var(--negro); }
+.td-gray { font-size: 12px; color: var(--gris-txt); }
+.td-eq   { font-family: var(--mono); font-size: 11px; color: var(--gris-txt); }
+.td-cli  { font-weight: 600; font-size: 12.5px; }
+
+/* ── BADGES ─────────────────────────────────────────────── */
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 9px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.badge-dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.b-prog    { background:#EFF6FF; color:#1D4ED8; }
+.b-prog    .badge-dot { background:#3B82F6; }
+.b-ruta    { background:#FFF7ED; color:#C2410C; }
+.b-ruta    .badge-dot { background:#F97316; animation:livepulse2 2s infinite; }
+.b-origen  { background:#FEFCE8; color:#92400E; }
+.b-origen  .badge-dot { background:#F59E0B; }
+.b-cargado { background:#F5F3FF; color:#5B21B6; }
+.b-cargado .badge-dot { background:#8B5CF6; }
+.b-cruce   { background:#FFF7ED; color:#B45309; }
+.b-cruce   .badge-dot { background:#F59E0B; animation:livepulse2 1.5s infinite; }
+.b-transito{ background:#F0FDF4; color:#15803D; }
+.b-transito .badge-dot { background:#22C55E; animation:livepulse2 2s infinite; }
+.b-descarga{ background:#F0FDFA; color:#0F766E; }
+.b-descarga .badge-dot { background:#14B8A6; }
+.b-entregado{ background:#F0FDF4; color:#166534; }
+.b-entregado .badge-dot { background:#16A34A; }
+.b-cancel  { background:#FEF2F2; color:#991B1B; }
+.b-cancel  .badge-dot { background:#EF4444; }
+
+@keyframes livepulse2 {
+  0%,100%{ opacity:1; } 50%{ opacity:.45; }
+}
+
+.pod-ok    { color:#16A34A; font-size:11px; font-weight:600; }
+.pod-pend  { color:#D97706; font-size:11px; font-weight:500; }
+.pod-alert { color:#DC2626; font-size:11px; font-weight:700; }
+.pod-na    { color:var(--gris-txt2); font-size:11px; }
+
+/* ── TABLE FOOTER ───────────────────────────────────────── */
+.table-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 20px;
+  border-top: 1px solid var(--gris-borde);
+  background: #FAFBFC;
+}
+.tf-left  { font-size: 11px; color: var(--gris-txt); }
+.tf-right { font-family: var(--mono); font-size: 10px; color: var(--gris-txt2); }
+
+/* ── EMPTY ──────────────────────────────────────────────── */
+.empty-state {
+  text-align: center;
+  padding: 80px 20px;
+}
+.empty-icon { font-size: 36px; margin-bottom: 12px; opacity: .3; }
+.empty-txt  { font-size: 13px; color: var(--gris-txt); }
+
+/* ── PANEL LATERAL ──────────────────────────────────────── */
+.overlay {
+  position: fixed; inset: 0;
+  background: rgba(26,29,35,.35);
+  backdrop-filter: blur(3px);
+  z-index: 200;
+  opacity: 0; pointer-events: none;
+  transition: opacity .22s;
+}
+.overlay.open { opacity: 1; pointer-events: all; }
+
+.panel {
+  position: fixed;
+  top: 0; right: 0; bottom: 0;
+  width: 460px;
+  background: white;
+  border-left: 1px solid var(--gris-borde);
+  box-shadow: -8px 0 40px rgba(0,0,0,.10);
+  z-index: 201;
+  transform: translateX(100%);
+  transition: transform .26s cubic-bezier(.4,0,.2,1);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.panel.open { transform: translateX(0); }
+
+.panel-top {
+  padding: 0 24px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--gris-borde);
+  background: white;
+  flex-shrink: 0;
+}
+.panel-badge-title { display: flex; align-items: center; gap: 10px; }
+.panel-id { font-family: var(--mono); font-size: 11px; color: var(--gris-txt); }
+.panel-close {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  background: var(--gris-bg);
+  border: 1px solid var(--gris-borde);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 14px; color: var(--gris-txt);
+  transition: all .15s;
+}
+.panel-close:hover { background: #FEE2E2; color: #DC2626; border-color: #FECACA; }
+
+.panel-hero {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--gris-borde);
+  background: #FAFBFC;
+  flex-shrink: 0;
+}
+.panel-cliente { font-size: 20px; font-weight: 700; color: var(--negro); margin-bottom: 2px; }
+.panel-ref     { font-family: var(--mono); font-size: 12px; color: var(--naranja-dark); font-weight: 500; }
+.panel-ruta    { font-size: 12px; color: var(--gris-txt); margin-top: 8px; display: flex; align-items: center; gap: 6px; }
+.panel-ruta strong { color: var(--negro-soft); }
+
+.panel-body { flex: 1; overflow-y: auto; padding: 20px 24px; }
+
+.p-section { margin-bottom: 22px; }
+.p-section-title {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--naranja);
+  margin-bottom: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1.5px solid var(--naranja-soft);
+  display: flex; align-items: center; gap: 6px;
+}
+.p-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.p-field { display: flex; flex-direction: column; gap: 3px; }
+.p-field.full { grid-column: 1/-1; }
+.pf-lbl {
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--gris-txt2);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.pf-val { font-size: 13px; color: var(--negro); font-weight: 500; }
+.pf-val.mono { font-family: var(--mono); font-size: 12px; }
+.pf-val.empty { color: var(--gris-txt2); font-weight: 400; font-style: italic; font-size: 12px; }
+
+/* Timeline */
+.timeline { display: flex; flex-direction: column; }
+.tl-item {
+  display: flex; gap: 14px;
+  padding-bottom: 16px;
+  position: relative;
+}
+.tl-item:last-child { padding-bottom: 0; }
+.tl-left { display: flex; flex-direction: column; align-items: center; gap: 0; flex-shrink: 0; }
+.tl-dot  {
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--gris-borde2);
+  background: var(--gris-bg);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.tl-dot.done   { border-color: #22C55E; background: #DCFCE7; }
+.tl-dot.done::after   { content:''; width:5px;height:5px;border-radius:50%;background:#22C55E; }
+.tl-dot.active { border-color: var(--naranja); background: var(--naranja-soft); animation: livepulse3 2s infinite; }
+.tl-dot.active::after { content:''; width:5px;height:5px;border-radius:50%;background:var(--naranja); }
+@keyframes livepulse3 {
+  0%,100%{ box-shadow: 0 0 0 0 var(--naranja-glow); }
+  50%    { box-shadow: 0 0 0 5px transparent; }
+}
+.tl-line {
+  flex: 1;
+  width: 1.5px;
+  background: var(--gris-borde);
+  margin: 2px auto 0;
+  min-height: 16px;
+}
+.tl-line.done { background: #BBF7D0; }
+.tl-info { padding-top: 0; }
+.tl-name {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--gris-txt);
+  line-height: 1;
+}
+.tl-item.done .tl-name   { color: #16A34A; }
+.tl-item.active .tl-name { color: var(--naranja-dark); font-weight: 700; }
+.tl-sub { font-size: 10px; color: var(--gris-txt2); margin-top: 2px; }
+
+/* Botón Samsara */
+.btn-samsara {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%;
+  background: var(--naranja);
+  color: white;
+  border: none; border-radius: var(--r);
+  padding: 11px 0;
+  font-family: var(--sans);
+  font-size: 13px; font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background .15s, transform .1s, box-shadow .15s;
+  box-shadow: 0 2px 8px rgba(245,166,35,.35);
+  margin-top: 8px;
+}
+.btn-samsara:hover { background: var(--naranja-dark); transform: translateY(-1px); box-shadow: 0 4px 14px rgba(245,166,35,.45); }
+.btn-samsara:active { transform: translateY(0); }
+
+/* ── TOAST ──────────────────────────────────────────────── */
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(10px);
+  background: var(--negro);
+  color: white;
+  font-size: 12px; font-weight: 500;
+  padding: 10px 20px;
+  border-radius: 20px;
+  box-shadow: var(--shadow-lg);
+  z-index: 9000;
+  opacity: 0;
+  transition: all .28s cubic-bezier(.4,0,.2,1);
+  pointer-events: none;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ── SCROLLBAR ──────────────────────────────────────────── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--gris-bg); }
+::-webkit-scrollbar-thumb { background: var(--gris-borde2); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: #B0B7C3; }
+
+@media (max-width: 1200px) {
+  .kpi-strip { grid-template-columns: repeat(4, 1fr); }
+}
+@media (max-width: 768px) {
+  main { padding: 16px; }
+  .kpi-strip { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .panel { width: 100%; }
+  #search-box { width: 150px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ONDAS DE FONDO -->
+<div class="bg-waves">
+  <svg viewBox="0 0 1440 320" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+    <path fill="rgba(245,166,35,0.06)" d="M0,192L60,186.7C120,181,240,171,360,181.3C480,192,600,224,720,229.3C840,235,960,213,1080,197.3C1200,181,1320,171,1380,165.3L1440,160L1440,320L1380,320C1320,320,1200,320,1080,320C960,320,840,320,720,320C600,320,480,320,360,320C240,320,120,320,60,320L0,320Z"/>
+    <path fill="rgba(245,166,35,0.04)" d="M0,256L60,245.3C120,235,240,213,360,208C480,203,600,213,720,224C840,235,960,245,1080,234.7C1200,224,1320,192,1380,176L1440,160L1440,320L1380,320C1320,320,1200,320,1080,320C960,320,840,320,720,320C600,320,480,320,360,320C240,320,120,320,60,320L0,320Z"/>
+  </svg>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="header-inner">
+    <div class="logo-group">
+      <!-- Logo TLH replicado con SVG -->
+      <svg class="logo-svg" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="80" height="80" rx="12" fill="white"/>
+        <text x="8" y="54" font-family="Outfit,sans-serif" font-weight="800" font-size="46" fill="#F5A623">t</text>
+        <text x="32" y="54" font-family="Outfit,sans-serif" font-weight="800" font-size="38" fill="#2D3142">h</text>
+        <line x1="10" y1="62" x2="70" y2="62" stroke="#F5A623" stroke-width="3" stroke-linecap="round"/>
+        <text x="10" y="74" font-family="Outfit,sans-serif" font-weight="400" font-size="9" fill="#6B7280" letter-spacing="3">TRANSPORTES</text>
+      </svg>
+      <div class="logo-text-block">
+        <div class="logo-name">TLH <span>Transportes</span></div>
+        <div class="logo-sub">Control Operativo de Viajes</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="live-badge">
+        <div class="live-dot"></div>
+        <span class="live-txt">EN VIVO</span>
+      </div>
+      <span id="reloj">--:--:--</span>
+      <button class="refresh-btn" onclick="fetchData()">
+        ↻ Actualizar&nbsp;<span id="cd">60s</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- MAIN -->
+<main>
+
+  <!-- KPI STRIP -->
+  <div class="kpi-strip">
+    <div class="kpi-card naranja">
+      <span class="kpi-icon">🚛</span>
+      <div class="kpi-val" id="k-total">0</div>
+      <div class="kpi-lbl">Viajes activos</div>
+    </div>
+    <div class="kpi-card verde">
+      <span class="kpi-icon">🛣️</span>
+      <div class="kpi-val" id="k-transito">0</div>
+      <div class="kpi-lbl">En tránsito</div>
+    </div>
+    <div class="kpi-card rojo">
+      <span class="kpi-icon">⏰</span>
+      <div class="kpi-val" id="k-demo">0</div>
+      <div class="kpi-lbl">Demorados</div>
+    </div>
+    <div class="kpi-card teal">
+      <span class="kpi-icon">📦</span>
+      <div class="kpi-val" id="k-descarga">0</div>
+      <div class="kpi-lbl">En descarga</div>
+    </div>
+    <div class="kpi-card amber">
+      <span class="kpi-icon">⏳</span>
+      <div class="kpi-val" id="k-cruce">0</div>
+      <div class="kpi-lbl">Pend. de cruce</div>
+    </div>
+    <div class="kpi-card azul">
+      <span class="kpi-icon">📋</span>
+      <div class="kpi-val" id="k-prog">0</div>
+      <div class="kpi-lbl">Programados</div>
+    </div>
+    <div class="kpi-card morado">
+      <span class="kpi-icon">📄</span>
+      <div class="kpi-val" id="k-pods">0</div>
+      <div class="kpi-lbl">PODs pendientes</div>
+    </div>
+  </div>
+
+  <!-- TOOLBAR -->
+  <div class="toolbar">
+    <div class="toggle-group">
+      <button class="toggle-btn active" onclick="setVista('activos',this)">Activos</button>
+      <button class="toggle-btn" onclick="setVista('finalizados',this)">Finalizados</button>
+      <button class="toggle-btn" onclick="setVista('todos',this)">Todos</button>
+    </div>
+
+    <div class="filter-pill">
+      <label>Cliente</label>
+      <select id="f-cli" onchange="applyFilters()">
+        <option value="">Todos</option>
+        <option>BASF</option><option>DOW</option><option>CABOT</option>
+        <option>CROSSMOTION</option><option>JOHNSON CONTROLS</option>
+        <option>LESCHACO</option><option>MEXICHEM</option><option>JB HUNT</option>
+      </select>
+    </div>
+
+    <div class="filter-pill">
+      <label>Tipo</label>
+      <select id="f-tipo" onchange="applyFilters()">
+        <option value="">Todos</option>
+        <option>NACIONAL</option><option>IMPORTACION</option>
+        <option>EXPORTACION</option><option>CROSSBORDER</option><option>BULK</option>
+      </select>
+    </div>
+
+    <div class="filter-pill">
+      <label>Terminal</label>
+      <select id="f-term" onchange="applyFilters()">
+        <option value="">Todas</option>
+        <option>ALTAMIRA</option><option>MANZANILLO</option>
+        <option>LAZARO CARDENAS</option><option>COLOMBIA</option>
+        <option>ESCOBEDO</option><option>VERACRUZ</option>
+      </select>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="search-wrap">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input id="search-box" type="text" placeholder="Buscar referencia, tractor, operador..." oninput="applyFilters()">
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <div class="table-card">
+    <div class="table-header-bar">
+      <span class="table-title">Registro de Viajes</span>
+      <span class="table-count" id="tbl-count">0 registros</span>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+                    <tr>
+            <th onclick="sortBy(0)">#<span class="sort-icon">↕</span></th>
+            <th onclick="sortBy(1)">Fecha<span class="sort-icon">↕</span></th>
+            <th onclick="sortBy(2)">Cliente<span class="sort-icon">↕</span></th>
+            <th onclick="sortBy(3)">Sub Cliente<span class="sort-icon">↕</span></th>
+            <th onclick="sortBy(6)">Referencia<span class="sort-icon">↕</span></th>
+            <th onclick="sortBy(8)">Modalidad<span class="sort-icon">↕</span></th>
+            <th onclick="sortBy(13)">Origen<span class="sort-icon">↕</span></th>
+            <th onclick="sortBy(15)">Destino<span class="sort-icon">↕</span></th>
+            <th onclick="sortBy(16)">Entrega Prog.<span class="sort-icon">↕</span></th>
+            <th onclick="sortBy(17)">ETA Entrega<span class="sort-icon">↕</span></th>
+            <th onclick="sortBy(11)">Tractor<span class="sort-icon">↕</span></th>
+            <th onclick="sortBy(12)">Operador<span class="sort-icon">↕</span></th>
+            <th onclick="sortBy(18)">Estatus<span class="sort-icon">↕</span></th>
+            <th onclick="sortBy(19)">Ubicación actual<span class="sort-icon">↕</span></th>
+            <th onclick="sortBy(21)">Ejecutivo<span class="sort-icon">↕</span></th>
+            <th onclick="sortBy(26)">POD<span class="sort-icon">↕</span></th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="table-footer">
+      <span class="tf-left" id="tf-left">0 registros</span>
+      <span class="tf-right" id="tf-right">Última actualización: —</span>
+    </div>
+  </div>
+</main>
+
+<!-- OVERLAY + PANEL -->
+<div class="overlay" id="overlay" onclick="closePanel()"></div>
+<div class="panel" id="panel">
+  <div class="panel-top">
+    <div class="panel-badge-title">
+      <span class="panel-id" id="p-id">—</span>
+      <span id="p-badge"></span>
+    </div>
+    <button class="panel-close" onclick="closePanel()">✕</button>
+  </div>
+  <div class="panel-hero">
+    <div class="panel-cliente" id="p-cliente">—</div>
+    <div class="panel-ref" id="p-ref">—</div>
+    <div class="panel-ruta" id="p-ruta">—</div>
+  </div>
+  <div class="panel-body" id="p-body"></div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ══ CONFIGURACIÓN ════════════════════════════════════════════════════════════
+const CFG = {
+  SHEET_ID:   '1UpgP5Z6Vmm4fbQULx9jxNinGLW25OLJFxnrL44j5Gns',
+  SHEET_NAME: 'BASE MAESTRA',
+  REFRESH:    60,
+  DEMO:       false,
+};
+
+// Índices de columnas (0-based) — 24 columnas con ETA ENTREGA en pos 13
+const C = {
+  // Fijas
+  ID:0,    FECHA:1,  CLIENTE:2, SUB:3,   TIPO:4,  TERM:5,
+  REF:6,   REF2:7,   MOD:8,     TREM:9,  REM:10,  TRAC:11,
+  OPER:12, ORIGEN:13,FREC:14,   DEST:15, FENT:16,
+  // Operativas
+  ETA:17,  EST:18,   UBIC:19,   FULT:20, SAC:21,  LINK:22,
+  DREP:23, FCIT_REP:24, ETA_REP:25,
+  // Cierre
+  POD:26,  DPOD:27,
+};
+
+const EST_ACTIVOS    = ['PROGRAMADO','EN RUTA A ORIGEN','EN ORIGEN','CARGADO','PENDIENTE DE CRUCE','EN TRANSITO','EN DESCARGA'];
+const EST_FINALIZADOS= ['ENTREGADO','CANCELADO','RECHAZADO'];
+
+// ══ DATOS DEMO ════════════════════════════════════════════════════════════════
+const DEMO = [
+  [1,'25/04/2026','BASF','BASF','NACIONAL','ALTAMIRA','TDR-192847','','FULL','ALTAMIRA, TAM.','24/04/2026 08:00','EL MARQUES, QRO.','26/04/2026 14:00','26/04/2026 13:30','PORTACONTENEDOR','TGBU4611805','1348','AZAEL PUENTE RAMÍREZ','EN TRANSITO','PENDIENTE',2,'','',''],
+  [2,'25/04/2026','DOW','DOW','NACIONAL','ESCOBEDO','TDR-004821','DEL-0091','SENCILLO','TLAXCALA, TLAX.','25/04/2026 06:00','APODACA, NL.','25/04/2026 18:00','25/04/2026 20:00','CAJA SECA','LXT-8820','2201','PEDRO LOZANO IBARRA','EN ORIGEN','PENDIENTE',0,'','',''],
+  [3,'25/04/2026','JOHNSON CONTROLS','CLARIOS','NACIONAL','ESCOBEDO','SHP-003321','','SENCILLO','CIENEGA DE FLORES, NL.','25/04/2026 07:30','TEPEJI DEL RIO, HGO.','26/04/2026 09:00','26/04/2026 09:00','CAJA SECA','LXT-9902','1487','MARCOS VELÁZQUEZ','CARGADO','PENDIENTE',0,'','',''],
+  [4,'24/04/2026','LESCHACO','HENKEL','IMPORTACION','COLOMBIA','ORD-773310','','FULL','COLOMBIA, NL.','23/04/2026 14:00','LERMA, MEX.','25/04/2026 10:00','25/04/2026 16:00','PORTACONTENEDOR','MSCU2219403','1102','ROBERTO DÍAZ SOTO','EN TRANSITO','PENDIENTE',1,'','',''],
+  [5,'24/04/2026','MEXICHEM','MEXICHEM','NACIONAL','ALTAMIRA','REM-20041','','SENCILLO','ALTAMIRA, TAM.','24/04/2026 09:00','ESCOBEDO, NL.','24/04/2026 20:00','','TOLVA','','1755','JUAN MORALES GARZA','ENTREGADO','ENVIADO',0,'','',''],
+  [6,'24/04/2026','CABOT','CABOT','NACIONAL','ALTAMIRA','ORD-114522','','FULL','ALTAMIRA, TAM.','23/04/2026 16:00','APODACA, NL.','24/04/2026 22:00','','PORTACONTENEDOR','CMAU8831902','1348','AZAEL PUENTE RAMÍREZ','ENTREGADO','ENVIADO',0,'','',''],
+  [7,'25/04/2026','CROSSMOTION','FIRMENICH','EXPORTACION','COLOMBIA','ORD-990011','EXP-44','FULL','LERMA, MEX.','25/04/2026 10:00','COLOMBIA, NL.','27/04/2026 08:00','27/04/2026 08:00','PORTACONTENEDOR','TEMU3309811','2201','PEDRO LOZANO IBARRA','PROGRAMADO','NO APLICA',0,'','',''],
+  [8,'25/04/2026','JB HUNT','LOREAL','NACIONAL','ESCOBEDO','LOAD-88712','','SENCILLO','CUAUTITLAN, MEX.','25/04/2026 08:00','SAN LUIS POTOSI, SLP.','26/04/2026 16:00','26/04/2026 18:00','CAJA SECA','LXT-7741','1901','CARLOS FUENTES LUNA','EN RUTA A ORIGEN','PENDIENTE',0,'','',''],
+  [9,'23/04/2026','BASF','BASF','CROSSBORDER','LAZARO CARDENAS','TDR-058800','','FULL','LAZARO CARDENAS, MICH.','22/04/2026 06:00','SAN LUIS POTOSI, SLP.','23/04/2026 18:00','','PORTACONTENEDOR','TCKU7712291','1601','ERNESTO RAMÍREZ VEGA','ENTREGADO','PENDIENTE',2,'','',''],
+  [10,'25/04/2026','DOW','DUPONT','NACIONAL','VERACRUZ','SHP-221098','','SENCILLO','VERACRUZ, VER.','25/04/2026 05:00','AGUASCALIENTES, AGS.','26/04/2026 12:00','26/04/2026 14:00','CAJA SECA','LXT-5530','2105','HÉCTOR MORENO CRUZ','EN TRANSITO','PENDIENTE',0,'','',''],
+  [11,'25/04/2026','JOHNSON CONTROLS','AUTOZONE','NACIONAL','ESCOBEDO','SHP-004109','','FULL','CELAYA, GTO.','25/04/2026 07:00','ESCOBEDO, NL.','26/04/2026 08:00','26/04/2026 08:00','CAJA SECA','LXT-8120','1487','MARCOS VELÁZQUEZ','PROGRAMADO','NO APLICA',0,'','',''],
+  [12,'22/04/2026','LESCHACO','BLUE CUBE','IMPORTACION','COLOMBIA','ORD-662200','','FULL','COLOMBIA, NL.','21/04/2026 10:00','TULTITLAN, MEX.','22/04/2026 20:00','','PORTACONTENEDOR','HLXU4420031','1102','ROBERTO DÍAZ SOTO','EN DESCARGA','PENDIENTE',3,'','',''],
+  [13,'25/04/2026','BASF','BASF','CROSSBORDER','MANZANILLO','TDR-201100','','FULL','MANZANILLO, COL.','24/04/2026 12:00','APODACA, NL.','26/04/2026 10:00','27/04/2026 08:00','PORTACONTENEDOR','TGCU1820041','1349','JAASIEL FLORES BURGOS','PENDIENTE DE CRUCE','PENDIENTE',0,'APODACA, NL.','26/04/2026 10:00','26/04/2026 10:00'],
+];
+
+// ══ ESTADO ═══════════════════════════════════════════════════════════════════
+let allData = [], filtered = [], vista = 'activos';
+let sortCol = 0, sortAsc = true, selected = null, cd = CFG.REFRESH;
+
+// ══ FETCH ════════════════════════════════════════════════════════════════════
+async function fetchData() {
+  if (CFG.DEMO) {
+    allData = DEMO;
+    renderAll();
+    toast('✓ Datos actualizados');
+    cd = CFG.REFRESH;
+    return;
+  }
+  try {
+    const url = `https://docs.google.com/spreadsheets/d/${CFG.SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(CFG.SHEET_NAME)}&range=A3:AB`;
+    const res  = await fetch(url);
+    const txt  = await res.text();
+    const json = JSON.parse(txt.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\)/)[1]);
+    allData = json.table.rows
+      .filter(r => r.c?.[2]?.v)
+      .map(r => r.c.map(c => c ? (c.f || c.v || '') : ''));
+    renderAll();
+    toast('✓ Datos actualizados');
+    cd = CFG.REFRESH;
+  } catch(e) { toast('⚠ Error al actualizar'); }
+}
+
+function renderAll() {
+  applyFilters();
+  document.getElementById('tf-right').textContent =
+    'Última actualización: ' + new Date().toLocaleTimeString('es-MX');
+}
+
+// ══ FILTROS ═══════════════════════════════════════════════════════════════════
+function setVista(v, btn) {
+  vista = v;
+  document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  applyFilters();
+}
+
+function applyFilters() {
+  const cli  = document.getElementById('f-cli').value;
+  const tipo = document.getElementById('f-tipo').value;
+  const term = document.getElementById('f-term').value;
+  const q    = document.getElementById('search-box').value.toLowerCase();
+
+  filtered = allData.filter(r => {
+    const est = String(r[C.EST]||'').toUpperCase().trim();
+    if (vista === 'activos'    && !EST_ACTIVOS.includes(est))     return false;
+    if (vista === 'finalizados'&& !EST_FINALIZADOS.includes(est)) return false;
+    if (cli  && r[C.CLIENTE] !== cli)  return false;
+    if (tipo && r[C.TIPO]    !== tipo) return false;
+    if (term && r[C.TERM]    !== term) return false;
+    if (q) {
+      const hay = [r[C.REF],r[C.TRAC],r[C.OPER],r[C.ORIGEN],r[C.DEST],r[C.CLIENTE]].join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  // Sort
+  filtered.sort((a,b) => {
+    let va = a[sortCol]||'', vb = b[sortCol]||'';
+    if (!isNaN(+va) && !isNaN(+vb)) { va=+va; vb=+vb; }
+    else { va=String(va).toLowerCase(); vb=String(vb).toLowerCase(); }
+    return sortAsc ? (va>vb?1:-1) : (va<vb?1:-1);
+  });
+
+  updateKPIs();
+  renderTable();
+}
+
+function updateKPIs() {
+  const src = vista === 'todos' ? allData : allData.filter(r => EST_ACTIVOS.includes(String(r[C.EST]||'').toUpperCase().trim()));
+  const est = r => String(r[C.EST]||'').toUpperCase().trim();
+  const now = new Date();
+
+  document.getElementById('k-total').textContent    = src.length;
+  document.getElementById('k-transito').textContent = src.filter(r=>est(r)==='EN TRANSITO').length;
+  document.getElementById('k-demo').textContent     = src.filter(r=>{
+    if(EST_FINALIZADOS.includes(est(r))) return false;
+    const fe = r[C.FENT]; if(!fe) return false;
+    const d = parseDate(fe); return d && d < now;
+  }).length;
+  document.getElementById('k-descarga').textContent = src.filter(r=>est(r)==='EN DESCARGA').length;
+  document.getElementById('k-cruce').textContent    = src.filter(r=>est(r)==='PENDIENTE DE CRUCE').length;
+  document.getElementById('k-prog').textContent     = src.filter(r=>['PROGRAMADO','EN RUTA A ORIGEN'].includes(est(r))).length;
+  document.getElementById('k-pods').textContent     = allData.filter(r=>r[C.POD]==='PENDIENTE').length;
+}
+
+function parseDate(str) {
+  if (!str) return null;
+  const parts = str.split(/[\s\/]/);
+  if (parts.length >= 3) {
+    const [d,m,y] = parts;
+    return new Date(`${y}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`);
+  }
+  return null;
+}
+
+// ══ TABLA ════════════════════════════════════════════════════════════════════
+function renderTable() {
+  const tbody = document.getElementById('tbody');
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="16"><div class="empty-state"><div class="empty-icon">🔍</div><div class="empty-txt">No hay viajes que coincidan con los filtros</div></div></td></tr>`;
+    document.getElementById('tbl-count').textContent = '0 registros';
+    document.getElementById('tf-left').textContent   = '0 registros';
+    return;
+  }
+  tbody.innerHTML = filtered.map((r,i) => {
+    const est = String(r[C.EST]||'').toUpperCase().trim();
+    const isSel = selected && selected[C.ID] == r[C.ID];
+    return `<tr class="${isSel?'selected':''}" onclick="openPanel(${i})">
+      <td class="td-id">${r[C.ID]||'—'}</td>
+      <td class="td-gray">${r[C.FECHA]||'—'}</td>
+      <td class="td-cli">${r[C.CLIENTE]||'—'}</td>
+      <td class="td-gray">${r[C.SUB]||'—'}</td>
+      <td class="td-ref">${r[C.REF]||'—'}</td>
+      <td class="td-gray">${r[C.MOD]||'—'}</td>
+      <td class="td-gray" title="${r[C.ORIGEN]}">${shorten(r[C.ORIGEN],22)}</td>
+      <td class="td-gray" title="${r[C.DEST]}">${shorten(r[C.DEST],22)}</td>
+      <td class="td-eq">${r[C.FENT]||'—'}</td>
+      <td class="td-eq" style="color:${r[C.ETA]?'var(--naranja-dark)':'var(--gris-txt2)'};font-weight:${r[C.ETA]?'600':'400'}">${r[C.ETA]||'—'}</td>
+      <td class="td-eq">${r[C.TRAC]||'—'}</td>
+      <td class="td-gray" title="${r[C.OPER]}">${shorten(r[C.OPER],18)}</td>
+      <td>${badgeHtml(est)}</td>
+      <td class="td-gray" title="${r[C.UBIC]}">${shorten(r[C.UBIC]||'',24)||'&mdash;'}</td>
+      <td class="td-gray">${r[C.SAC]||'&mdash;'}</td>
+      <td>${podHtml(r[C.POD],r[C.DPOD])}</td>
+    </tr>`;
+  }).join('');
+  const n = filtered.length;
+  const txt = `${n} registro${n!==1?'s':''}`;
+  document.getElementById('tbl-count').textContent = txt;
+  document.getElementById('tf-left').textContent   = txt;
+}
+
+function shorten(str, max) {
+  if (!str) return '—';
+  return str.length > max ? str.slice(0,max)+'…' : str;
+}
+
+function badgeHtml(est) {
+  const map = {
+    'PROGRAMADO':        ['b-prog','Programado'],
+    'EN RUTA A ORIGEN':  ['b-ruta','En ruta a origen'],
+    'EN ORIGEN':         ['b-origen','En origen'],
+    'CARGADO':           ['b-cargado','Cargado'],
+    'PENDIENTE DE CRUCE':['b-cruce','Pend. de cruce'],
+    'EN TRANSITO':       ['b-transito','En tránsito'],
+    'EN DESCARGA':       ['b-descarga','En descarga'],
+    'ENTREGADO':         ['b-entregado','Entregado'],
+    'CANCELADO':         ['b-cancel','Cancelado'],
+    'RECHAZADO':         ['b-cancel','Rechazado'],
+  };
+  const [cls,lbl] = map[est] || ['b-prog', est];
+  return `<span class="badge ${cls}"><span class="badge-dot"></span>${lbl}</span>`;
+}
+
+function podHtml(pod, dias) {
+  if (pod==='ENVIADO')   return `<span class="pod-ok">✓ Enviado</span>`;
+  if (pod==='NO APLICA') return `<span class="pod-na">— N/A</span>`;
+  if (+dias > 3)         return `<span class="pod-alert">⚠ Pendiente +${dias}d</span>`;
+  return `<span class="pod-pend">○ Pendiente</span>`;
+}
+
+// ══ SORT ═════════════════════════════════════════════════════════════════════
+function sortBy(col) {
+  if (sortCol===col) sortAsc=!sortAsc;
+  else { sortCol=col; sortAsc=true; }
+  document.querySelectorAll('thead th').forEach((th,i) => {
+    th.classList.toggle('sorted', i===col);
+    const ic = th.querySelector('.sort-icon');
+    if (ic) ic.textContent = i===col ? (sortAsc?'↑':'↓') : '↕';
+  });
+  applyFilters();
+}
+
+// ══ PANEL ════════════════════════════════════════════════════════════════════
+function openPanel(idx) {
+  const r = filtered[idx];
+  selected = r;
+  renderTable();
+  const est = String(r[C.EST]||'').toUpperCase().trim();
+
+  document.getElementById('p-id').textContent = `Viaje #${r[C.ID]||'—'}`;
+  document.getElementById('p-badge').innerHTML = badgeHtml(est);
+  document.getElementById('p-cliente').textContent = r[C.CLIENTE]||'—';
+  document.getElementById('p-ref').textContent = r[C.REF] + (r[C.REF2] ? ` · ${r[C.REF2]}` : '');
+  document.getElementById('p-ruta').innerHTML =
+    `<strong>${r[C.ORIGEN]||'—'}</strong>&nbsp;→&nbsp;<strong>${r[C.DEST]||'—'}</strong>`;
+
+  const steps = ['PROGRAMADO','EN RUTA A ORIGEN','EN ORIGEN','CARGADO','PENDIENTE DE CRUCE','EN TRANSITO','EN DESCARGA','ENTREGADO'];
+  const ci = steps.indexOf(est);
+  const tlHtml = steps.map((s,i) => {
+    const isDone   = i < ci;
+    const isActive = i === ci;
+    return `<div class="tl-item ${isDone?'done':''} ${isActive?'active':''}">
+      <div class="tl-left">
+        <div class="tl-dot ${isDone?'done':''} ${isActive?'active':''}"></div>
+        ${i < steps.length-1 ? `<div class="tl-line ${isDone?'done':''}"></div>` : ''}
+      </div>
+      <div class="tl-info">
+        <div class="tl-name">${s}</div>
+        ${isActive ? '<div class="tl-sub">← Estado actual</div>' : ''}
+      </div>
+    </div>`;
+  }).join('');
+
+  const hasReparto = r[C.DREP];
+
+  document.getElementById('p-body').innerHTML = `
+    <div class="p-section">
+      <div class="p-section-title">📍 Progreso del viaje</div>
+      <div class="timeline">${tlHtml}</div>
+    </div>
+
+    <div class="p-section">
+      <div class="p-section-title">🆔 Identificación</div>
+      <div class="p-grid">
+        <div class="p-field"><div class="pf-lbl">Cliente</div><div class="pf-val">${r[C.CLIENTE]||'—'}</div></div>
+        <div class="p-field"><div class="pf-lbl">Sub Cliente</div><div class="pf-val">${r[C.SUB]||'—'}</div></div>
+        <div class="p-field"><div class="pf-lbl">Tipo Operación</div><div class="pf-val">${r[C.TIPO]||'—'}</div></div>
+        <div class="p-field"><div class="pf-lbl">Terminal</div><div class="pf-val">${r[C.TERM]||'—'}</div></div>
+        <div class="p-field"><div class="pf-lbl">Modalidad</div><div class="pf-val">${r[C.MOD]||'—'}</div></div>
+        <div class="p-field"><div class="pf-lbl">Ref. Secundaria</div><div class="pf-val mono">${r[C.REF2]||<span class="empty">—</span>}</div></div>
+      </div>
+    </div>
+
+    <div class="p-section">
+      <div class="p-section-title">🗺️ Ruta</div>
+      <div class="p-grid">
+        <div class="p-field full"><div class="pf-lbl">Origen</div><div class="pf-val">${r[C.ORIGEN]||'—'}</div></div>
+        <div class="p-field"><div class="pf-lbl">Fecha Recolección Prog.</div><div class="pf-val mono">${r[C.FREC]||'—'}</div></div>
+        <div class="p-field full"><div class="pf-lbl">Destino</div><div class="pf-val">${r[C.DEST]||'—'}</div></div>
+        <div class="p-field"><div class="pf-lbl">Fecha Entrega Prog.</div><div class="pf-val mono">${r[C.FENT]||'—'}</div></div>
+        <div class="p-field"><div class="pf-lbl">ETA Entrega</div><div class="pf-val mono" style="color:var(--naranja-dark);font-weight:600">${r[C.ETA]||'—'}</div></div>
+      </div>
+    </div>
+
+    ${hasReparto ? `
+    <div class="p-section">
+      <div class="p-section-title">🔄 Reparto intermedio</div>
+      <div class="p-grid">
+        <div class="p-field full"><div class="pf-lbl">Destino Reparto</div><div class="pf-val">${r[C.DREP]||'—'}</div></div>
+        <div class="p-field"><div class="pf-lbl">Fecha Cita Reparto</div><div class="pf-val mono">${r[C.FCIT_REP]||'—'}</div></div>
+        <div class="p-field"><div class="pf-lbl">ETA Reparto</div><div class="pf-val mono" style="color:var(--naranja-dark);font-weight:600">${r[C.ETA_REP]||'—'}</div></div>
+      </div>
+    </div>` : ''}
+
+    <div class="p-section">
+      <div class="p-section-title">&#128205; Ubicaci&oacute;n en tiempo real</div>
+      <div class="p-grid">
+        <div class="p-field full">
+          <div class="pf-lbl">Ubicaci&oacute;n actual</div>
+          <div class="pf-val" style="color:${r[C.UBIC]?'var(--negro)':'var(--gris-txt2)'}">${r[C.UBIC]||'Sin actualizaci&oacute;n'}</div>
+        </div>
+        <div class="p-field">
+          <div class="pf-lbl">&Uacute;ltima actualizaci&oacute;n</div>
+          <div class="pf-val mono" style="font-size:11px">${r[C.FULT]||'&mdash;'}</div>
+        </div>
+        <div class="p-field">
+          <div class="pf-lbl">ETA Entrega</div>
+          <div class="pf-val mono" style="color:var(--naranja-dark);font-weight:600">${r[C.ETA]||'&mdash;'}</div>
+        </div>
+        <div class="p-field">
+          <div class="pf-lbl">Ejecutivo SAC</div>
+          <div class="pf-val">${r[C.SAC]||'&mdash;'}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="p-section">
+      <div class="p-section-title">&#128666; Equipo y operador</div>
+      <div class="p-grid">
+        <div class="p-field"><div class="pf-lbl">Tractor</div><div class="pf-val mono">${r[C.TRAC]||'—'}</div></div>
+        <div class="p-field"><div class="pf-lbl">Remolque</div><div class="pf-val mono">${r[C.REM]||'—'}</div></div>
+        <div class="p-field"><div class="pf-lbl">Tipo Remolque</div><div class="pf-val">${r[C.TREM]||'—'}</div></div>
+        <div class="p-field full"><div class="pf-lbl">Operador</div><div class="pf-val">${r[C.OPER]||'—'}</div></div>
+      </div>
+      <a class="btn-samsara" href="${r[C.LINK]||'https://cloud.samsara.com/fleet/vehicles?search='+encodeURIComponent(r[C.TRAC]||'')}" target="_blank">
+        ▶&nbsp; Ver ubicación en Samsara
+      </a>
+    </div>
+
+    <div class="p-section">
+      <div class="p-section-title">📄 Documentación</div>
+      <div class="p-grid">
+        <div class="p-field"><div class="pf-lbl">Envío PODs</div><div class="pf-val">${r[C.POD]||'—'}</div></div>
+        <div class="p-field"><div class="pf-lbl">Días transcurridos</div>
+          <div class="pf-val mono" style="color:${+r[C.DPOD]>3?'#DC2626':'inherit'}">${r[C.DPOD]||'0'} días</div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('panel').classList.add('open');
+  document.getElementById('overlay').classList.add('open');
+}
+
+function closePanel() {
+  document.getElementById('panel').classList.remove('open');
+  document.getElementById('overlay').classList.remove('open');
+  selected = null;
+  renderTable();
+}
+
+// ══ RELOJ + COUNTDOWN ════════════════════════════════════════════════════════
+function tickClock() {
+  document.getElementById('reloj').textContent = new Date().toLocaleTimeString('es-MX',{hour12:false});
+}
+function tickCountdown() {
+  cd--;
+  document.getElementById('cd').textContent = cd+'s';
+  if (cd <= 0) { cd = CFG.REFRESH; fetchData(); }
+}
+
+// ══ TOAST ════════════════════════════════════════════════════════════════════
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+// ══ INIT ═════════════════════════════════════════════════════════════════════
+tickClock();
+setInterval(tickClock, 1000);
+setInterval(tickCountdown, 1000);
+fetchData();
+</script>
+</body>
+</html>
